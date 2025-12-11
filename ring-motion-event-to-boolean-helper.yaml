@@ -1,0 +1,79 @@
+### ------------------------------------------------------------------------------------
+###
+###      CONVERT MOTION EVENT TO INPUT_BOOLEAN HELPER
+###      ------- ------ ----- -- ------------- ------
+###
+### Fudge to get around a Ring integration policy change that is incompatible wth Alarmo! 
+###  - Alarmo needs a binary_sensor for motion, but Ring only produces an event
+###
+### To use this blueprint 
+###    1. Define an input_boolean helper named e.g. 'XXX Motion Detected' (input_boolean.xxx_motion_detected) 
+###    2. Define an automation using this template with the required event and the helper as parameters 
+###    3. Define a binary_sensor template sensor that copies the state of the helper ... 
+###        - binary_sensor:
+###            - name: XXX motion 
+###              unique_id: xxx_motion
+###              icon: mdi:motion-sensor
+###              device_class: motion
+###              state: >
+###                {{ states('input_boolean.xxx_motion_detected') }}
+###    4. Include the binary sensor in Alarmo 
+###
+### 08-Jan-25 | Andy Symons | First version | https://community.home-assistant.io/t/ring-cameras-motion-sensors-not-showing-in-home-assistant/815624/4
+###
+### ------------------------------------------------------------------------------------
+
+blueprint:
+  name: Motion event to input boolean
+  description: Detects a motion event and turns on a boolean helper for 5 seconds, then off again
+  domain: automation
+
+  input:
+    motion_event:
+      name: Motion Event
+      description: Motion event to trigger this automation
+      selector:
+        entity:
+          filter:
+            domain: event
+            device_class: motion
+          multiple: false 
+
+    helper_input_boolean:
+      name: Motion helper
+      description: Input boolean helper to be operated by this automation
+      selector:
+        entity:
+          filter:
+            domain: input_boolean
+          multiple: false 
+
+mode: single
+max_exceeded: silent
+
+triggers:
+  - trigger: state
+    entity_id: !input motion_event
+
+conditions: []
+
+actions:
+  - action: input_boolean.turn_on
+    target:
+      entity_id: !input helper_input_boolean
+    data: {}
+
+  - delay:
+      hours: 0
+      minutes: 1
+      seconds: 0
+
+  - action: input_boolean.turn_off
+    target:
+      entity_id: !input helper_input_boolean
+    data: {}
+
+  - delay:
+      hours: 0
+      minutes: 1
+      seconds: 0
